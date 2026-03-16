@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Meta Ads — Panel de Rendimiento</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #ffffff;
+      --bg2: #f5f5f3;
+      --bg3: #efefed;
+      --text: #1a1a18;
+      --text2: #6b6b67;
+      --text3: #9c9a92;
+      --border: rgba(0,0,0,0.12);
+      --border2: rgba(0,0,0,0.22);
+      --radius: 8px;
+      --radius-lg: 12px;
+      --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1c1c1a;
+        --bg2: #252523;
+        --bg3: #2e2e2b;
+        --text: #e8e6df;
+        --text2: #9c9a92;
+        --text3: #6b6b67;
+        --border: rgba(255,255,255,0.10);
+        --border2: rgba(255,255,255,0.20);
+      }
+    }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg3);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 2rem 1rem;
+    }
+
+    .container { max-width: 960px; margin: 0 auto; }
+
+    /* Header */
+    .header { margin-bottom: 2rem; }
+    .header h1 { font-size: 22px; font-weight: 600; margin-bottom: 4px; }
+    .header p { font-size: 14px; color: var(--text2); }
+
+    /* Upload zone */
+    .upload-card {
+      background: var(--bg);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+    .upload-zone {
+      border: 1.5px dashed var(--border2);
+      border-radius: var(--radius-lg);
+      padding: 2.5rem 1.5rem;
+      text-align: center;
+      cursor: pointer;
+      transition: background .15s;
+      margin-bottom: 1.25rem;
+    }
+    .upload-zone:hover, .upload-zone.drag { background: var(--bg2); }
+    .upload-zone input { display: none; }
+    .upload-icon { font-size: 36px; margin-bottom: 10px; }
+    .upload-title { font-size: 15px; font-weight: 500; margin-bottom: 6px; }
+    .upload-hint { font-size: 13px; color: var(--text2); margin-bottom: 14px; }
+    .btn { display: inline-block; padding: 8px 20px; border-radius: var(--radius); font-size: 13px; cursor: pointer; transition: all .15s; border: 0.5px solid var(--border2); background: var(--bg); color: var(--text); }
+    .btn:hover { background: var(--bg2); }
+    .btn-primary { background: var(--text); color: var(--bg); border-color: var(--text); }
+    .btn-primary:hover { opacity: .88; }
+
+    .instructions {
+      background: var(--bg2);
+      border-radius: var(--radius);
+      padding: 1rem 1.25rem;
+      font-size: 13px;
+      color: var(--text2);
+      line-height: 1.8;
+    }
+    .instructions strong { color: var(--text); font-weight: 500; }
+
+    /* Mapper */
+    .mapper-card {
+      background: var(--bg);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+      display: none;
+    }
+    .mapper-card h3 { font-size: 15px; font-weight: 500; margin-bottom: 6px; }
+    .mapper-card p { font-size: 13px; color: var(--text2); margin-bottom: 1rem; }
+    .mapper-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; margin-bottom: 1.25rem; }
+    .map-row label { font-size: 12px; color: var(--text2); display: block; margin-bottom: 4px; }
+    .map-row select {
+      width: 100%; padding: 7px 10px;
+      border: 0.5px solid var(--border2);
+      border-radius: var(--radius);
+      font-size: 13px;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .map-actions { display: flex; gap: 8px; }
+
+    /* Dashboard */
+    #dashboard { display: none; }
+    .file-bar {
+      display: flex; align-items: center; gap: 8px;
+      margin-bottom: 1.5rem; font-size: 13px; color: var(--text2);
+    }
+    .file-chip {
+      background: var(--bg2); border-radius: var(--radius);
+      padding: 4px 10px; font-size: 12px; color: var(--text);
+    }
+    .reset-link { margin-left: auto; cursor: pointer; text-decoration: underline; font-size: 12px; }
+
+    /* Metrics */
+    .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 1.5rem; }
+    .mcard { background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 12px 14px; }
+    .mlabel { font-size: 12px; color: var(--text2); margin-bottom: 5px; }
+    .mval { font-size: 22px; font-weight: 600; }
+
+    /* Tabs */
+    .tabs { display: flex; gap: 6px; margin-bottom: 1rem; flex-wrap: wrap; }
+    .tab { padding: 6px 14px; border-radius: var(--radius); border: 0.5px solid var(--border); font-size: 13px; cursor: pointer; background: var(--bg); color: var(--text2); transition: all .15s; }
+    .tab.active { background: var(--text); color: var(--bg); border-color: var(--text); }
+
+    /* Table */
+    .table-card { background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; margin-bottom: 1.5rem; }
+    .tbl-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    thead th { text-align: left; padding: 10px 12px; font-weight: 500; font-size: 12px; color: var(--text2); border-bottom: 0.5px solid var(--border); white-space: nowrap; background: var(--bg2); }
+    tbody tr { border-bottom: 0.5px solid var(--border); cursor: pointer; transition: background .1s; }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: var(--bg2); }
+    tbody td { padding: 10px 12px; vertical-align: middle; }
+    td.name-cell { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+
+    /* Badges */
+    .badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 99px; font-size: 11px; font-weight: 500; white-space: nowrap; }
+    .badge-scale { background: #e6f4ea; color: #1a5c2a; }
+    .badge-keep  { background: #fff8e1; color: #7a5c00; }
+    .badge-pause { background: #fdecea; color: #8b1a1a; }
+    @media (prefers-color-scheme: dark) {
+      .badge-scale { background: #1a3d22; color: #6fcf82; }
+      .badge-keep  { background: #3d3010; color: #f5c842; }
+      .badge-pause { background: #3d1010; color: #f08080; }
+    }
+
+    /* Detail panel */
+    .panel {
+      background: var(--bg); border: 0.5px solid var(--border);
+      border-radius: var(--radius-lg); padding: 1.5rem;
+      margin-bottom: 1.5rem; display: none;
+    }
+    .panel.open { display: block; }
+    .panel-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.25rem; }
+    .panel-title { font-size: 16px; font-weight: 500; }
+    .close-btn { border: none; background: none; font-size: 22px; cursor: pointer; color: var(--text2); line-height: 1; }
+    .panel-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 8px; margin-bottom: 1.25rem; }
+    .pstat { background: var(--bg2); border-radius: var(--radius); padding: 10px 12px; }
+    .pstat-label { font-size: 11px; color: var(--text2); margin-bottom: 4px; }
+    .pstat-val { font-size: 17px; font-weight: 500; }
+    .decision-box { border-radius: var(--radius); padding: 14px 16px; margin-bottom: 1.25rem; }
+    .dbox-scale { background: #e6f4ea; border: 0.5px solid #8dca9a; }
+    .dbox-keep  { background: #fff8e1; border: 0.5px solid #f5c842; }
+    .dbox-pause { background: #fdecea; border: 0.5px solid #e8a09d; }
+    .dbox-scale .dtitle { color: #1a5c2a; }
+    .dbox-keep  .dtitle { color: #7a5c00; }
+    .dbox-pause .dtitle { color: #8b1a1a; }
+    .dtitle { font-size: 14px; font-weight: 500; margin-bottom: 5px; }
+    .dtext  { font-size: 13px; color: var(--text2); line-height: 1.6; }
+    @media (prefers-color-scheme: dark) {
+      .dbox-scale { background: #1a3d22; border-color: #2d6b3a; }
+      .dbox-keep  { background: #3d3010; border-color: #7a6020; }
+      .dbox-pause { background: #3d1010; border-color: #6b2020; }
+      .dbox-scale .dtitle { color: #6fcf82; }
+      .dbox-keep  .dtitle { color: #f5c842; }
+      .dbox-pause .dtitle { color: #f08080; }
+      .dtext { color: var(--text2); }
+    }
+    .steps-title { font-size: 13px; font-weight: 500; margin-bottom: 10px; }
+    .step { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 10px; }
+    .step-num { background: var(--bg2); border: 0.5px solid var(--border); border-radius: 50%; width: 22px; height: 22px; min-width: 22px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 500; }
+    .step-text { font-size: 13px; color: var(--text2); line-height: 1.6; padding-top: 2px; }
+
+    /* Chart */
+    .chart-card { background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 1.25rem; margin-bottom: 1.5rem; }
+    .chart-title { font-size: 12px; font-weight: 500; color: var(--text2); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 1rem; }
+    .chart-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 12px; }
+    .chart-label { width: 130px; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bar-bg { flex: 1; background: var(--bg3); border-radius: 3px; height: 10px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 3px; transition: width .4s ease; }
+    .chart-val { width: 50px; text-align: right; font-weight: 500; color: var(--text); }
+
+    .empty { text-align: center; padding: 3rem; color: var(--text2); font-size: 14px; }
+    .section-hint { font-size: 12px; color: var(--text2); margin-bottom: 1rem; }
+
+    /* Footer */
+    .footer { text-align: center; font-size: 12px; color: var(--text3); margin-top: 3rem; padding-top: 1.5rem; border-top: 0.5px solid var(--border); }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header">
+    <h1>📊 Meta Ads — Panel de Rendimiento</h1>
+    <p>Sube tu CSV exportado de Meta Ads Manager para analizar tus campañas</p>
+  </div>
+
+  <!-- Upload section -->
+  <div class="upload-card" id="upload-section">
+    <div class="upload-zone" id="drop-zone"
+      onclick="document.getElementById('csv-input').click()"
+      ondragover="event.preventDefault();this.classList.add('drag')"
+      ondragleave="this.classList.remove('drag')"
+      ondrop="handleDrop(event)">
+      <input type="file" id="csv-input" accept=".csv,.tsv" onchange="handleFile(this.files[0])">
+      <div class="upload-icon">📂</div>
+      <div class="upload-title">Arrastra tu CSV aquí o haz clic para seleccionar</div>
+      <div class="upload-hint">Exportado desde Meta Ads Manager → Exportar tabla como CSV</div>
+      <span class="btn">Seleccionar archivo</span>
+    </div>
+    <div class="instructions">
+      <strong>¿Cómo exportar el CSV de Meta?</strong><br>
+      1. Abre <strong>Ads Manager</strong> en business.facebook.com<br>
+      2. Ve a la vista de <strong>Campañas</strong> y selecciona tu rango de fechas<br>
+      3. Haz clic en el ícono de <strong>Exportar</strong> → "Exportar tabla como CSV"<br>
+      4. Sube ese archivo aquí — el sistema detecta las columnas automáticamente
+    </div>
+  </div>
+
+  <!-- Column mapper -->
+  <div class="mapper-card" id="mapper-section">
+    <h3>Confirma el mapeo de columnas</h3>
+    <p>El sistema detectó estas columnas en tu archivo. Verifica que cada métrica esté asignada correctamente:</p>
+    <div class="mapper-grid" id="mapper-grid"></div>
+    <div class="map-actions">
+      <button class="btn btn-primary" onclick="applyMapping()">Analizar campañas</button>
+      <button class="btn" onclick="resetUpload()">Cancelar</button>
+    </div>
+  </div>
+
+  <!-- Dashboard -->
+  <div id="dashboard">
+    <div class="file-bar">
+      <span class="file-chip" id="file-name-chip">archivo.csv</span>
+      <span id="row-count" style="font-size:12px"></span>
+      <span class="reset-link" onclick="resetUpload()">Cambiar archivo</span>
+    </div>
+
+    <div class="metrics" id="metrics-row"></div>
+
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('todas',this)">Todas</button>
+      <button class="tab" onclick="switchTab('escalar',this)">🟢 Escalar</button>
+      <button class="tab" onclick="switchTab('mantener',this)">🟡 Mantener</button>
+      <button class="tab" onclick="switchTab('pausar',this)">🔴 Pausar</button>
+    </div>
+
+    <div id="detail-panel" class="panel"></div>
+
+    <div class="table-card">
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Campaña</th>
+              <th>Gasto</th>
+              <th>ROAS</th>
+              <th>CPA</th>
+              <th>CTR</th>
+              <th>Conversiones</th>
+              <th>Impresiones</th>
+              <th>Decisión</th>
+            </tr>
+          </thead>
+          <tbody id="tbl-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-title">ROAS por campaña (top 8)</div>
+      <div id="roas-chart"></div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-title">Conversiones por campaña (top 8)</div>
+      <div id="conv-chart"></div>
+    </div>
+  </div>
+
+  <div class="footer">Meta Ads Dashboard · Los datos se procesan localmente en tu navegador · Ningún dato se envía a servidores externos</div>
+</div>
+
+<script>
+let rawHeaders = [], rawRows = [], campaigns = [], activeTab = 'todas';
+
+const FIELD_LABELS = {
+  name:    'Nombre de campaña *',
+  spend:   'Gasto ($)',
+  revenue: 'Ingresos / Valor de conversión ($)',
+  conv:    'Conversiones',
+  clicks:  'Clics en enlace',
+  imp:     'Impresiones',
+  cpm:     'CPM ($)',
+  ctr:     'CTR (%)',
+};
+
+const AUTO_MAP = {
+  name:    [/campa[ñn]/i, /campaign.name/i, /nombre/i, /^name$/i],
+  spend:   [/importe.gastado/i, /amount.spent/i, /gasto/i, /spend/i, /costo/i, /cost/i],
+  revenue: [/valor.conv/i, /conversion.value/i, /ingresos/i, /revenue/i, /purchase.roas/i],
+  conv:    [/^conversiones$/i, /^conv/i, /^purchase$/i, /resultados/i, /^results$/i],
+  clicks:  [/clics.en.enlace/i, /link.clicks/i, /clics/i, /^clicks$/i],
+  imp:     [/impresiones/i, /impressions/i],
+  cpm:     [/^cpm/i],
+  ctr:     [/^ctr/i],
+};
+
+function guessField(col) {
+  for (const [field, patterns] of Object.entries(AUTO_MAP))
+    if (patterns.some(p => p.test(col))) return field;
+  return '';
+}
+
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('drop-zone').classList.remove('drag');
+  if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+}
+
+function handleFile(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => parseCSV(e.target.result, file.name);
+  reader.readAsText(file, 'UTF-8');
+}
+
+function parseCSV(text, fileName) {
+  const firstLine = text.split('\n')[0];
+  const delim = firstLine.split('\t').length > firstLine.split(',').length ? '\t' : ',';
+  const lines = text.trim().split('\n').filter(l => l.trim());
+  if (lines.length < 2) { alert('Archivo vacío o mal formateado.'); return; }
+
+  rawHeaders = lines[0].split(delim).map(h => h.replace(/^\uFEFF/, '').replace(/^"|"$/g,'').trim());
+  rawRows = lines.slice(1).map(line => {
+    const vals = splitLine(line, delim);
+    const obj = {};
+    rawHeaders.forEach((h,i) => obj[h] = (vals[i]||'').replace(/^"|"$/g,'').trim());
+    return obj;
+  }).filter(r => Object.values(r).some(v => v));
+
+  document.getElementById('file-name-chip').textContent = fileName;
+  document.getElementById('row-count').textContent = rawRows.length + ' filas detectadas';
+  buildMapper();
+}
+
+function splitLine(line, delim) {
+  const result = []; let cur = ''; let inQ = false;
+  for (let i = 0; i < line.length; i++) {
+    if (line[i] === '"') { inQ = !inQ; }
+    else if (line[i] === delim && !inQ) { result.push(cur); cur = ''; }
+    else cur += line[i];
+  }
+  result.push(cur);
+  return result;
+}
+
+function buildMapper() {
+  const grid = document.getElementById('mapper-grid');
+  grid.innerHTML = Object.entries(FIELD_LABELS).map(([field, label]) => {
+    const guess = rawHeaders.find(h => guessField(h) === field) || '';
+    const opts = ['', ...rawHeaders].map(h => `<option value="${h}"${h===guess?' selected':''}>${h||'— No usar —'}</option>`).join('');
+    return `<div class="map-row"><label>${label}</label><select id="map-${field}">${opts}</select></div>`;
+  }).join('');
+  document.getElementById('upload-section').style.display = 'none';
+  document.getElementById('mapper-section').style.display = 'block';
+}
+
+function cleanNum(val) {
+  if (!val) return 0;
+  let s = String(val).replace(/[^0-9.,\-]/g,'');
+  if (s.includes(',') && s.includes('.')) {
+    const li = Math.max(s.lastIndexOf(','), s.lastIndexOf('.'));
+    const dec = s[li];
+    s = s.replace(new RegExp('\\' + (dec===','?'.':','), 'g'),'');
+    if (dec===',') s = s.replace(',','.');
+  } else if (s.includes(',') && !s.includes('.')) {
+    const parts = s.split(',');
+    s = (parts.length===2 && parts[1].length<=2) ? s.replace(',','.') : s.replace(/,/g,'');
+  }
+  return parseFloat(s) || 0;
+}
+
+function applyMapping() {
+  const map = {};
+  Object.keys(FIELD_LABELS).forEach(f => map[f] = document.getElementById('map-'+f).value);
+  if (!map.name) { alert('Selecciona la columna de nombre de campaña.'); return; }
+
+  campaigns = rawRows.map(r => ({
+    name:    r[map.name] || 'Sin nombre',
+    spend:   cleanNum(r[map.spend]),
+    revenue: cleanNum(r[map.revenue]),
+    conv:    cleanNum(r[map.conv]),
+    clicks:  cleanNum(r[map.clicks]),
+    imp:     cleanNum(r[map.imp]),
+    cpm:     cleanNum(r[map.cpm]),
+    ctr:     cleanNum(r[map.ctr]),
+  })).filter(c => c.spend > 0);
+
+  if (!campaigns.length) { alert('No se encontraron filas con gasto > 0. Verifica el mapeo.'); return; }
+
+  document.getElementById('mapper-section').style.display = 'none';
+  document.getElementById('dashboard').style.display = 'block';
+  renderAll();
+}
+
+function calc(c) {
+  const roas = c.revenue > 0 && c.spend > 0 ? c.revenue / c.spend : 0;
+  const cpa  = c.conv > 0 && c.spend > 0 ? c.spend / c.conv : 0;
+  const ctr  = c.ctr > 0 ? c.ctr : (c.imp > 0 ? (c.clicks / c.imp)*100 : 0);
+  return { roas, cpa, ctr };
+}
+
+function decide(c) {
+  const { roas, cpa, ctr } = calc(c);
+  if (roas >= 3.5 && ctr >= 1.5 && c.conv >= 20) return 'escalar';
+  if ((roas > 0 && roas < 1.5) || (cpa > 0 && cpa > 50)) return 'pausar';
+  return 'mantener';
+}
+
+function badge(d) {
+  const map = { escalar:['badge-scale','🟢 Escalar'], mantener:['badge-keep','🟡 Mantener'], pausar:['badge-pause','🔴 Pausar'] };
+  return `<span class="badge ${map[d][0]}">${map[d][1]}</span>`;
+}
+
+function fmt(n, d=2) { return isFinite(n) && n > 0 ? n.toFixed(d) : '—'; }
+function fmtUSD(n) { return n > 0 ? '$'+Math.round(n).toLocaleString() : '—'; }
+
+function filtered() {
+  return campaigns.map((c,i) => ({...c,...calc(c),decision:decide(c),idx:i}))
+    .filter(c => activeTab==='todas' || c.decision===activeTab)
+    .sort((a,b) => b.roas - a.roas);
+}
+
+function renderAll() { renderMetrics(); renderTable(); }
+
+function renderMetrics() {
+  const all = campaigns.map(c => ({...c,...calc(c),decision:decide(c)}));
+  const ts = all.reduce((s,c)=>s+c.spend,0);
+  const tr = all.reduce((s,c)=>s+c.revenue,0);
+  const tc = all.reduce((s,c)=>s+c.conv,0);
+  const ar = ts > 0 ? tr/ts : 0;
+  document.getElementById('metrics-row').innerHTML = `
+    <div class="mcard"><div class="mlabel">Gasto total</div><div class="mval">${fmtUSD(ts)}</div></div>
+    <div class="mcard"><div class="mlabel">Ingresos totales</div><div class="mval">${fmtUSD(tr)}</div></div>
+    <div class="mcard"><div class="mlabel">ROAS promedio</div><div class="mval">${fmt(ar,1)}x</div></div>
+    <div class="mcard"><div class="mlabel">Conversiones</div><div class="mval">${Math.round(tc)}</div></div>
+    <div class="mcard"><div class="mlabel" style="color:#2a8a3e">🟢 Escalar</div><div class="mval" style="color:#2a8a3e">${all.filter(c=>c.decision==='escalar').length}</div></div>
+    <div class="mcard"><div class="mlabel" style="color:#7a5c00">🟡 Mantener</div><div class="mval" style="color:#7a5c00">${all.filter(c=>c.decision==='mantener').length}</div></div>
+    <div class="mcard"><div class="mlabel" style="color:#c0392b">🔴 Pausar</div><div class="mval" style="color:#c0392b">${all.filter(c=>c.decision==='pausar').length}</div></div>
+  `;
+}
+
+function renderTable() {
+  const list = filtered();
+  if (!list.length) {
+    document.getElementById('tbl-body').innerHTML = `<tr><td colspan="8" class="empty">No hay campañas en esta categoría.</td></tr>`;
+    document.getElementById('roas-chart').innerHTML = '';
+    document.getElementById('conv-chart').innerHTML = '';
+    return;
+  }
+  document.getElementById('tbl-body').innerHTML = list.map(c => `
+    <tr onclick="showDetail(${c.idx})">
+      <td class="name-cell">${c.name}</td>
+      <td>${fmtUSD(c.spend)}</td>
+      <td style="font-weight:500;color:${c.roas>=3.5?'#2a8a3e':c.roas>0&&c.roas<1.5?'#c0392b':'inherit'}">${fmt(c.roas,1)}x</td>
+      <td>${fmtUSD(c.cpa)}</td>
+      <td>${fmt(c.ctr,2)}%</td>
+      <td>${c.conv>0?Math.round(c.conv):'—'}</td>
+      <td>${c.imp>0?Math.round(c.imp).toLocaleString():'—'}</td>
+      <td>${badge(c.decision)}</td>
+    </tr>`).join('');
+
+  const top = list.slice(0,8);
+  const maxR = Math.max(...top.map(c=>c.roas).filter(r=>r>0), 1);
+  document.getElementById('roas-chart').innerHTML = top.map(c=>`
+    <div class="chart-row">
+      <div class="chart-label">${c.name.slice(0,20)}</div>
+      <div class="bar-bg"><div class="bar-fill" style="width:${c.roas>0?(c.roas/maxR*100).toFixed(1):0}%;background:${c.decision==='escalar'?'#2a8a3e':c.decision==='pausar'?'#c0392b':'#e6a817'}"></div></div>
+      <div class="chart-val">${fmt(c.roas,1)}x</div>
+    </div>`).join('');
+
+  const maxC = Math.max(...top.map(c=>c.conv).filter(v=>v>0), 1);
+  document.getElementById('conv-chart').innerHTML = top.map(c=>`
+    <div class="chart-row">
+      <div class="chart-label">${c.name.slice(0,20)}</div>
+      <div class="bar-bg"><div class="bar-fill" style="width:${c.conv>0?(c.conv/maxC*100).toFixed(1):0}%;background:#3b82f6"></div></div>
+      <div class="chart-val">${c.conv>0?Math.round(c.conv):'—'}</div>
+    </div>`).join('');
+}
+
+function showDetail(idx) {
+  const raw = campaigns[idx];
+  const c = {...raw, ...calc(raw), decision: decide(raw)};
+  const d = c.decision;
+  const dcls  = d==='escalar'?'dbox-scale':d==='pausar'?'dbox-pause':'dbox-keep';
+  const dtitle = d==='escalar'?'✅ Recomendación: Escalar esta campaña':d==='pausar'?'⛔ Recomendación: Pausar esta campaña':'🟡 Recomendación: Mantener y optimizar';
+  const dtxt  = d==='escalar'?`ROAS de ${fmt(c.roas,1)}x con buen volumen. Momento ideal para escalar de forma controlada.`:d==='pausar'?'El retorno no justifica el gasto actual. Pausa y rediseña la estrategia antes de invertir más.':'Resultados moderados. Optimiza creativos y segmentación antes de escalar.';
+  const steps = d==='escalar'?[
+    'Aumenta el presupuesto diario en <strong>20–30%</strong> — nunca de golpe para no reiniciar el aprendizaje de Meta.',
+    'Espera <strong>3–5 días</strong> y verifica que el ROAS se mantiene estable con el nuevo presupuesto.',
+    'Expande la audiencia con <strong>Lookalike 2–3%</strong> del público que ya convierte.',
+    'Lanza variaciones creativas frescas: video corto, carrusel, imagen estática con el mismo ángulo ganador.',
+    'Activa <strong>Advantage+ Campaign Budget</strong> para que Meta redistribuya entre los ad sets ganadores.',
+    'Revisa cada 7 días y sigue escalando en pasos del 20% mientras el ROAS permanezca por encima del umbral.',
+  ]:d==='pausar'?[
+    'Pausa el ad set inmediatamente para detener el gasto negativo.',
+    'Analiza si el público está saturado o mal segmentado — revisa la frecuencia de exposición.',
+    'Revisa el creativo — un CTR bajo indica que el anuncio no está conectando con la audiencia.',
+    'Verifica que el objetivo de campaña coincide con tu embudo (conversiones vs. tráfico vs. reconocimiento).',
+    'Rediseña con nuevo ángulo creativo y prueba con presupuesto reducido ($5–10/día) antes de reinvertir.',
+  ]:[
+    'Mantén el presupuesto actual y sigue midiendo al menos <strong>7 días más</strong> para tener datos suficientes.',
+    'Prueba <strong>A/B de creativos</strong> para mejorar el CTR — pequeños cambios de copy o imagen.',
+    'Revisa si la segmentación es muy amplia o muy estrecha para tu objetivo.',
+    'Optimiza la landing page para convertir mejor el tráfico que ya está llegando.',
+    'Si el CPA mejora en la próxima semana, evalúa mover esta campaña a la categoría Escalar.',
+  ];
+
+  const panel = document.getElementById('detail-panel');
+  panel.innerHTML = `
+    <div class="panel-header">
+      <div>
+        <div class="panel-title">${c.name}</div>
+        <div style="margin-top:4px">${badge(d)}</div>
+      </div>
+      <button class="close-btn" onclick="document.getElementById('detail-panel').classList.remove('open')">×</button>
+    </div>
+    <div class="panel-stats">
+      <div class="pstat"><div class="pstat-label">Gasto</div><div class="pstat-val">${fmtUSD(c.spend)}</div></div>
+      <div class="pstat"><div class="pstat-label">Ingresos</div><div class="pstat-val">${fmtUSD(c.revenue)}</div></div>
+      <div class="pstat"><div class="pstat-label">ROAS</div><div class="pstat-val">${fmt(c.roas,1)}x</div></div>
+      <div class="pstat"><div class="pstat-label">CPA</div><div class="pstat-val">${fmtUSD(c.cpa)}</div></div>
+      <div class="pstat"><div class="pstat-label">CTR</div><div class="pstat-val">${fmt(c.ctr,2)}%</div></div>
+      <div class="pstat"><div class="pstat-label">Conversiones</div><div class="pstat-val">${c.conv>0?Math.round(c.conv):'—'}</div></div>
+    </div>
+    <div class="decision-box ${dcls}">
+      <div class="dtitle">${dtitle}</div>
+      <div class="dtext">${dtxt}</div>
+    </div>
+    <div class="steps-title">Pasos a seguir</div>
+    ${steps.map((s,i)=>`<div class="step"><div class="step-num">${i+1}</div><div class="step-text">${s}</div></div>`).join('')}
+  `;
+  panel.classList.add('open');
+  panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function switchTab(tab, el) {
+  activeTab = tab;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('detail-panel').classList.remove('open');
+  renderTable();
+}
+
+function resetUpload() {
+  campaigns = []; rawHeaders = []; rawRows = [];
+  document.getElementById('upload-section').style.display = 'block';
+  document.getElementById('mapper-section').style.display = 'none';
+  document.getElementById('dashboard').style.display = 'none';
+  document.getElementById('csv-input').value = '';
+}
+</script>
+</body>
+</html>
